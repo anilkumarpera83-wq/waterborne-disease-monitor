@@ -1,0 +1,81 @@
+name: hydrowatch
+
+services:
+  database:
+    image: postgres:16-alpine
+    container_name: hydrowatch-db
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-hydrowatch}
+      POSTGRES_USER: ${POSTGRES_USER:-hydrowatch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-hydrowatch_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../database/data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  ai-model:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: ai-model
+    container_name: hydrowatch-ai
+    environment:
+      CORS_ORIGINS: ${AI_CORS_ORIGINS:-http://localhost:5173}
+    ports:
+      - "${AI_PORT:-5000}:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: backend
+    container_name: hydrowatch-api
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://database:5432/${POSTGRES_DB:-hydrowatch}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-hydrowatch}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-hydrowatch_dev_password}
+      AI_SERVICE_URL: http://ai-model:5000
+      JWT_SECRET: ${JWT_SECRET:-change-this-development-jwt-secret-before-production-2026}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      database:
+        condition: service_healthy
+      ai-model:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: frontend
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-http://localhost:8080/api}
+    container_name: hydrowatch-web
+    ports:
+      - "${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
