@@ -1,17 +1,17 @@
 import { NavLink } from 'react-router-dom';
 
 const primaryLinks = [
-  ['▦', 'Dashboard', '/dashboard'],
-  ['♙', 'Patients', '/patients'],
-  ['≋', 'Water quality', '/water-quality'],
-  ['◈', 'Prediction', '/prediction'],
-  ['▤', 'Reports', '/reports'],
+  ['D', 'Dashboard', '/dashboard'],
+  ['P', 'Patients', '/patients'],
+  ['W', 'Water quality', '/water-quality'],
+  ['AI', 'Prediction', '/prediction'],
+  ['R', 'Reports', '/reports'],
 ];
 
 const managementLinks = [
-  ['✚', 'Hospitals', '/hospitals'],
-  ['⌖', 'Villages', '/villages'],
-  ['♧', 'Users', '/users'],
+  ['H', 'Hospitals', '/hospitals'],
+  ['V', 'Villages', '/villages'],
+  ['U', 'Users', '/users'],
 ];
 
 function NavigationGroup({ title, links, onNavigate }) {
@@ -34,9 +34,9 @@ export default function Sidebar({ isOpen, onClose }) {
       <button className={`sidebar-backdrop ${isOpen ? 'is-visible' : ''}`} onClick={onClose} aria-label="Close menu" />
       <aside className={`sidebar ${isOpen ? 'is-open' : ''}`}>
         <div className="brand-row">
-          <div className="brand-mark" aria-hidden="true"><span>⌁</span></div>
+          <div className="brand-mark" aria-hidden="true"><span>H</span></div>
           <div><strong>HydroWatch</strong><small>Health intelligence</small></div>
-          <button className="sidebar-close" onClick={onClose} aria-label="Close menu">×</button>
+          <button className="sidebar-close" onClick={onClose} aria-label="Close menu">x</button>
         </div>
         <nav aria-label="Main navigation">
           <NavigationGroup title="Monitor" links={primaryLinks} onNavigate={onClose} />
